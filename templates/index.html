@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Comparador de Escolas Públicas — IDEB & Infraestrutura</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #263349;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --ok-bg: rgba(16, 185, 129, 0.16);
+      --ok-text: #34d399;
+      --ok-border: rgba(16, 185, 129, 0.35);
+      --no-bg: rgba(239, 68, 68, 0.12);
+      --no-text: #f87171;
+      --no-border: rgba(239, 68, 68, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-df {
+      background: var(--primary-dark);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-df:hover {
+      background: var(--primary);
+      color: #0f172a;
+    }
+
+    select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      gap: 24px;
+      padding: 24px 32px;
+      max-width: 1540px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1080px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .map-container {
+      position: sticky;
+      top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .map-header h2 {
+      font-size: 1.05rem;
+    }
+
+    .hover-badge {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    #mapa-brasil {
+      width: 100%;
+      min-height: 410px;
+      background: #131c31;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+
+    #mapa-brasil svg {
+      width: 100%;
+      height: auto;
+      max-height: 430px;
+    }
+
+    #mapa-brasil svg path {
+      fill: #334155;
+      stroke: #0f172a;
+      stroke-width: 1.2;
+      cursor: pointer;
+      transition: fill 0.18s ease, transform 0.18s ease;
+    }
+
+    #mapa-brasil svg path:hover {
+      fill: #0ea5e9;
+    }
+
+    #mapa-brasil svg path.ativo {
+      fill: #38bdf8;
+      stroke: #ffffff;
+      stroke-width: 2;
+    }
+
+    .uf-grid-fallback {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      width: 100%;
+    }
+
+    .uf-chip {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 4px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .uf-chip.ativo, .uf-chip:hover {
+      background: var(--primary);
+      color: #0f172a;
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .stat-card span {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-card strong {
+      font-size: 1.35rem;
+      color: var(--primary);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-pill {
+      background: var(--surface-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--primary);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .school-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .school-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      transition: border-color 0.2s;
+    }
+
+    .school-card:hover {
+      border-color: var(--primary);
+    }
+
+    .school-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .rank-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .rank-badge {
+      background: var(--primary);
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 0.95rem;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .school-name {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .school-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .scores {
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .score-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      text-align: center;
+    }
+
+    .score-box small {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    .score-box strong {
+      font-size: 1.15rem;
+      color: #34d399;
+    }
+
+    .infra-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 8px;
+    }
+
+    .infra-item {
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 500;
+    }
+
+    .infra-item.sim {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid var(--ok-border);
+    }
+
+    .infra-item.nao {
+      background: var(--no-bg);
+      color: var(--no-text);
+      border: 1px solid var(--no-border);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Comparador de Escolas Públicas do Brasil</h1>
+      <p>Cruzamento oficial INEP: Nota IDEB + Raio-X Completo de Infraestrutura Escolar</p>
+    </div>
+    <div class="quick-actions">
+      <button class="btn-df" onclick="selecionarEstado('DF')">Brasília / DF</button>
+      <select id="seletor-uf" onchange="selecionarEstado(this.value)">
+        {% for sigla, nome in estados.items() %}
+          <option value="{{ sigla }}" {% if sigla == 'DF' %}selected{% endif %}>{{ sigla }} — {{ nome }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel map-container">
+      <div class="map-header">
+        <h2>Selecione um Estado no Mapa</h2>
+        <span class="hover-badge" id="estado-hover">DF — Distrito Federal</span>
+      </div>
+      <div id="mapa-brasil">Carregando mapa interativo...</div>
+      <div class="uf-grid-fallback" id="atalhos-uf">
+        {% for sigla in estados.keys() %}
+          <button class="uf-chip" data-uf="{{ sigla }}" onclick="selecionarEstado('{{ sigla }}')">{{ sigla }}</button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div>
+          <h2 id="titulo-ranking">Top 10 Escolas Públicas — Distrito Federal (Brasília)</h2>
+          <p class="school-meta" id="subtitulo-ranking">Ordenado por maior nota IDEB e índice de infraestrutura</p>
+        </div>
+        <div class="filter-pills">
+          <button class="filter-pill active" data-filtro="todos" onclick="aplicarFiltro('todos', this)">Todas do Top 10</button>
+          <button class="filter-pill" data-filtro="ar_condicionado" onclick="aplicarFiltro('ar_condicionado', this)">Com Ar-Condicionado</button>
+          <button class="filter-pill" data-filtro="biblioteca" onclick="aplicarFiltro('biblioteca', this)">Com Biblioteca</button>
+          <button class="filter-pill" data-filtro="quadra_esportes" onclick="aplicarFiltro('quadra_esportes', this)">Com Quadra</button>
+          <button class="filter-pill" data-filtro="lab_informatica" onclick="aplicarFiltro('lab_informatica', this)">Lab. Informática</button>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-card">
+          <span>Média IDEB (Top 10)</span>
+          <strong id="stat-ideb">—</strong>
+        </div>
+        <div class="stat-card">
+          <span>Com Ar-Condicionado</span>
+          <strong id="stat-ar">—</strong>
+        </div>
+        <div class="stat-card">
+          <span>Com Biblioteca</span>
+          <strong id="stat-bib">—</strong>
+        </div>
+      </div>
+
+      <div class="school-list" id="lista-escolas"></div>
+    </section>
+  </main>
+
+  <script>
+    const CODIGO_IBGE_PARA_UF = {
+      "11": "RO", "12": "AC", "13": "AM", "14": "RR", "15": "PA", "16": "AP", "17": "TO",
+      "21": "MA", "22": "PI", "23": "CE", "24": "RN", "25": "PB", "26": "PE", "27": "AL", "28": "SE", "29": "BA",
+      "31": "MG", "32": "ES", "33": "RJ", "35": "SP",
+      "41": "PR", "42": "SC", "43": "RS",
+      "50": "MS", "51": "MT", "52": "GO", "53": "DF"
+    };
+
+    const NOMES_UF = {{ estados | tojson }};
+    let rankingAtual = [];
+    let filtroAtual = "todos";
+    let ufAtual = "DF";
+
+    async function carregarMapaSVG() {
+      const container = document.getElementById("mapa-brasil");
+      try {
+        const resp = await fetch(
+          "https://servicodados.ibge.gov.br/api/v3/malhas/paises/BR?formato=image/svg+xml&qualidade=minima&intrarregiao=UF"
+        );
+        if (!resp.ok) throw new Error("Falha ao buscar malha IBGE");
+        const svgText = await resp.text();
+        container.innerHTML = svgText;
+
+        const paths = container.querySelectorAll("svg path");
+        paths.forEach((path) => {
+          const uf = CODIGO_IBGE_PARA_UF[path.id];
+          if (!uf) return;
+          path.setAttribute("data-uf", uf);
+
+          path.addEventListener("mouseenter", () => {
+            document.getElementById("estado-hover").textContent = `${uf} — ${NOMES_UF[uf]}`;
+          });
+
+          path.addEventListener("click", () => selecionarEstado(uf));
+        });
+
+        destacarEstadoNoMapa(ufAtual);
+      } catch (erro) {
+        container.innerHTML = "<p class='school-meta'>Mapa vetorial indisponível offline. Use a grade de siglas abaixo.</p>";
+      }
+    }
+
+    function destacarEstadoNoMapa(uf) {
+      document.querySelectorAll("#mapa-brasil svg path").forEach((p) => {
+        p.classList.toggle("ativo", p.getAttribute("data-uf") === uf);
+      });
+      document.querySelectorAll(".uf-chip").forEach((btn) => {
+        btn.classList.toggle("ativo", btn.getAttribute("data-uf") === uf);
+      });
+      document.getElementById("seletor-uf").value = uf;
+      document.getElementById("estado-hover").textContent = `${uf} — ${NOMES_UF[uf]}`;
+    }
+
+    async function selecionarEstado(uf) {
+      ufAtual = uf.toUpperCase();
+      destacarEstadoNoMapa(ufAtual);
+
+      const listaEl = document.getElementById("lista-escolas");
+      listaEl.innerHTML = "<div class='empty-state'>Consultando API /api/ranking/" + ufAtual + "...</div>";
+
+      const resposta = await fetch(`/api/ranking/${ufAtual}`);
+      const dados = await resposta.json();
+
+      document.getElementById("titulo-ranking").textContent = `Top 10 Escolas Públicas — ${dados.estado_nome}`;
+      document.getElementById("subtitulo-ranking").textContent =
+        `${dados.total_escolas_avaliadas} escolas públicas cruzadas entre IDEB e Censo Escolar`;
+
+      document.getElementById("stat-ideb").textContent = dados.resumo_top10.media_ideb.toFixed(2);
+      document.getElementById("stat-ar").textContent = `${dados.resumo_top10.escolas_com_ar} / ${dados.ranking.length}`;
+      document.getElementById("stat-bib").textContent = `${dados.resumo_top10.escolas_com_biblioteca} / ${dados.ranking.length}`;
+
+      rankingAtual = dados.ranking;
+      renderizarEscolas();
+    }
+
+    function aplicarFiltro(filtro, botao) {
+      filtroAtual = filtro;
+      document.querySelectorAll(".filter-pill").forEach((b) => b.classList.remove("active"));
+      botao.classList.add("active");
+      renderizarEscolas();
+    }
+
+    function badgeInfra(label, possui, detalhe = "") {
+      const classe = possui ? "sim" : "nao";
+      const textoStatus = possui ? (detalhe || "Sim") : "Não";
+      return `<div class="infra-item ${classe}"><span>${label}</span><strong>${textoStatus}</strong></div>`;
+    }
+
+    function renderizarEscolas() {
+      const listaEl = document.getElementById("lista-escolas");
+      const filtradas = rankingAtual.filter((escola) => {
+        if (filtroAtual === "todos") return true;
+        return Boolean(escola.infraestrutura[filtroAtual]);
+      });
+
+      if (filtradas.length === 0) {
+        listaEl.innerHTML = "<div class='empty-state'>Nenhuma escola deste Top 10 atende ao filtro selecionado.</div>";
+        return;
+      }
+
+      listaEl.innerHTML = filtradas
+        .map((escola, idx) => {
+          const inf = escola.infraestrutura;
+          const arDetalhe = inf.ar_condicionado ? `Sim (${inf.qtd_salas_climatizadas} salas)` : "Não";
+          const tvDetalhe = inf.tv ? `Sim (${inf.qtd_tvs} un.)` : "Não";
+
+          return `
+            <article class="school-card">
+              <div class="school-top">
+                <div class="rank-title">
+                  <div class="rank-badge">#${idx + 1}</div>
+                  <div>
+                    <div class="school-name">${escola.nome}</div>
+                    <div class="school-meta">
+                      ${escola.municipio} (${escola.uf}) • Rede ${escola.rede} • INEP: ${escola.codigo_inep}
+                    </div>
+                  </div>
+                </div>
+                <div class="scores">
+                  <div class="score-box">
+                    <small>IDEB</small>
+                    <strong>${escola.ideb.toFixed(1)}</strong>
+                  </div>
+                  <div class="score-box">
+                    <small>INFRA</small>
+                    <strong style="color:#38bdf8">${escola.indice_infra}%</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="infra-grid">
+                ${badgeInfra("Ar-Condicionado", inf.ar_condicionado, arDetalhe)}
+                ${badgeInfra("Biblioteca", inf.biblioteca)}
+                ${badgeInfra("Sala de Leitura", inf.sala_leitura)}
+                ${badgeInfra("Televisão (TV)", inf.tv, tvDetalhe)}
+                ${badgeInfra("Quadra de Esportes", inf.quadra_esportes)}
+                ${badgeInfra("Internet", inf.internet)}
+                ${badgeInfra("Banda Larga", inf.banda_larga)}
+                ${badgeInfra("Lab. Informática", inf.lab_informatica)}
+                ${badgeInfra("Lab. Ciências", inf.lab_ciencias)}
+                ${badgeInfra("Refeitório", inf.refeitorio)}
+                ${badgeInfra("Auditório", inf.auditorio)}
+                ${badgeInfra("Acessibilidade", inf.acessibilidade)}
+                ${badgeInfra("Água Potável", inf.agua_potavel)}
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    carregarMapaSVG();
+    selecionarEstado("DF");
+  </script>
+</body>
+</html>
